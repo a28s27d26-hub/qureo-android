@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="offline_title">مفيش اتصال</string>
+    <string name="offline_body">اتأكد من الإنترنت وجرّب تاني.</string>
+    <string name="offline_retry">حاول تاني</string>
+    <string name="image_open">فتح الصورة</string>
+    <string name="image_save">حفظ الصورة</string>
+    <string name="image_copy">نسخ رابط الصورة</string>
+    <string name="image_menu_title">الصورة</string>
+    <string name="save">حفظ</string>
+    <string name="close">إغلاق</string>
+    <string name="downloading">جاري التحميل…</string>
+    <string name="download_failed">مش قادر أحمّل الملف ده</string>
+    <string name="saved_to_downloads">اتحفظت في التنزيلات</string>
+    <string name="copied">اتنسخ الرابط</string>
+    <string name="no_app_for_link">مش لاقي تطبيق يفتح الرابط ده</string>
+    <string name="loading">جاري التحميل…</string>
+</resources>

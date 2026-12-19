@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="brand_bg">#0A0B10</color>
+    <color name="brand_panel">#14161F</color>
+    <color name="brand_purple">#7C5CFF</color>
+    <color name="brand_cyan">#22D3EE</color>
+    <color name="brand_text">#E9ECF5</color>
+    <color name="brand_muted">#8B93A8</color>
+    <color name="brand_line">#232736</color>
+</resources>
