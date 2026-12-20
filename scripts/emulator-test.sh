@@ -135,10 +135,15 @@ fi
 sleep 55
 adb logcat -d -s QureoPush:I | tail -6 || true
 bash scripts/notify-test.sh unlock "${TEST_USER_CODE:-900000123}" || true
-sleep 30
+sleep 25
 adb shell cmd statusbar expand-notifications >/dev/null 2>&1 || true
 sleep 4
 shot "api${API}-08-notification"
+adb shell cmd statusbar collapse >/dev/null 2>&1 || true
+sleep 35
+adb shell cmd statusbar expand-notifications >/dev/null 2>&1 || true
+sleep 4
+shot "api${API}-09-notification-late"
 adb shell cmd statusbar collapse >/dev/null 2>&1 || true
 sleep 1
 
