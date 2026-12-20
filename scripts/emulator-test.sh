@@ -120,6 +120,8 @@ else
 fi
 
 echo "== notification test =="
+# The account has to exist before the app tries to sign in with it.
+bash scripts/notify-test.sh create "${TEST_USER_CODE:-900000123}" || true
 adb shell am force-stop com.qureo.portal.admin
 adb shell am force-stop com.qureo.portal
 adb shell am start -n com.qureo.portal/com.qureo.webapp.SplashActivity >/dev/null
@@ -129,7 +131,7 @@ if attach_devtools com.qureo.portal; then
 fi
 sleep 5
 adb logcat -d -s QureoPush:I | tail -6 || true
-bash scripts/notify-test.sh "${TEST_USER_CODE:-900000123}" || true
+bash scripts/notify-test.sh unlock "${TEST_USER_CODE:-900000123}" || true
 sleep 25
 adb shell cmd statusbar expand-notifications >/dev/null 2>&1 || true
 sleep 4

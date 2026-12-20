@@ -3,12 +3,14 @@
 # The site sends the "فصل جديد اتفتح" push the moment that call lands.
 set -uo pipefail
 
-CODE="${1:-900000123}"
+MODE="${1:-unlock}"
+CODE="${2:-900000123}"
 
-python3 - "$CODE" <<'PY'
+python3 - "$CODE" "$MODE" <<'PY'
 import json, os, sys, urllib.request, urllib.error
 
 code = sys.argv[1]
+mode = sys.argv[2] if len(sys.argv) > 2 else 'unlock'
 base = 'https://qureo-portal.vercel.app'
 password = os.environ.get('ADMIN_PASS', '')
 if not password:
@@ -61,6 +63,10 @@ if not user_id:
 
 if not user_id:
     print('no test account, cannot trigger the notification')
+    raise SystemExit(0)
+
+if mode == 'create':
+    print('test account ready, id', user_id)
     raise SystemExit(0)
 
 status, _, data = call('/api/admin/users/%s/unlock' % user_id, {'unlockedTo': 9}, cookie)
