@@ -22,12 +22,26 @@ wait_boot() {
   return 1
 }
 
+# Attach to the WebView of one specific app. More than one WebView can be alive at
+# the same time, so the socket is picked by the app's pid, never by order.
 attach_devtools() {
+  local pkg="$1"
   adb forward --remove-all >/dev/null 2>&1 || true
-  local socket
-  socket="$(adb shell cat /proc/net/unix 2>/dev/null | grep -o 'webview_devtools_remote_[0-9]*' | head -1 | tr -d '\r')"
-  if [ -z "$socket" ]; then
-    echo "no webview devtools socket found"
+  local pid socket i
+  for i in $(seq 1 15); do
+    pid="$(adb shell pidof "$pkg" 2>/dev/null | tr -d '\r' | awk '{print $1}')"
+    if [ -n "$pid" ]; then
+      break
+    fi
+    sleep 2
+  done
+  if [ -z "$pid" ]; then
+    echo "no running process for $pkg"
+    return 1
+  fi
+  socket="webview_devtools_remote_$pid"
+  if ! adb shell cat /proc/net/unix 2>/dev/null | grep -q "$socket"; then
+    echo "no devtools socket $socket yet"
     return 1
   fi
   echo "attaching to $socket"
@@ -67,13 +81,14 @@ sleep 4
 adb shell input keyevent KEYCODE_HOME >/dev/null 2>&1 || true
 
 echo "== admin app =="
+adb shell am force-stop com.qureo.portal
 adb shell am force-stop com.qureo.portal.admin
 adb shell am start -n com.qureo.portal.admin/com.qureo.webapp.SplashActivity >/dev/null
 sleep 10
 shot "api${API}-04-admin-login"
 
 RESULT=0
-if attach_devtools; then
+if attach_devtools com.qureo.portal.admin; then
   python3 scripts/cdp.py wait-ready || true
   if python3 scripts/cdp.py login; then
     sleep 2
@@ -86,7 +101,7 @@ if attach_devtools; then
     adb shell am start -n com.qureo.portal.admin/com.qureo.webapp.SplashActivity >/dev/null
     sleep 10
     shot "api${API}-06-admin-after-restart"
-    if attach_devtools; then
+    if attach_devtools com.qureo.portal.admin; then
       if ! python3 scripts/cdp.py session-check; then
         RESULT=1
       fi
