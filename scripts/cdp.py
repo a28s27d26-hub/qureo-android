@@ -145,6 +145,35 @@ def session_check(seconds=90):
     return 1
 
 
+def user_login(code):
+    """Types the account code into the user app's gate the way a person would."""
+    wait_ready()
+    script = ("(function(){var c=document.getElementById('gate-code');"
+              "if(!c){return 'no-gate';}"
+              "c.value=%s;"
+              "c.dispatchEvent(new Event('input',{bubbles:true}));"
+              "var b=document.getElementById('gate-btn');"
+              "if(!b){return 'no-button';}"
+              "b.click();return 'clicked';})()" % json.dumps(code))
+    print("gate: %s" % evaluate(script))
+    deadline = time.time() + 90
+    while time.time() < deadline:
+        time.sleep(3)
+        try:
+            current = evaluate(
+                "(function(){var s=document.getElementById('name-skip-btn');"
+                "if(s&&s.offsetParent!==null){s.click();return 'skipped';}"
+                "var m=document.getElementById('screen-main');"
+                "return (m&&!m.classList.contains('hidden'))?'in':'waiting';})()")
+        except DevToolsError:
+            current = 'waiting'
+        if current == 'in':
+            print("user app is signed in")
+            return 0
+    print("user sign-in did not finish")
+    return 1
+
+
 def main():
     command = sys.argv[1] if len(sys.argv) > 1 else "state"
     try:
@@ -158,6 +187,8 @@ def main():
             return do_login()
         if command == "session-check":
             return session_check()
+        if command == "user-login":
+            return user_login(sys.argv[2] if len(sys.argv) > 2 else "900000123")
     except DevToolsError as error:
         print("devtools error: %s" % error)
         return 2

@@ -167,6 +167,9 @@ public class MainActivity extends Activity {
                 if (isOnline()) {
                     hideOffline();
                 }
+                // The token has to be re-sent once the user is signed in, because the
+                // first attempt runs before there is a session to attach it to.
+                fetchPushToken();
             }
 
             @Override

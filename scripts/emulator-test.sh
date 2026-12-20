@@ -58,8 +58,8 @@ adb shell wm dismiss-keyguard >/dev/null 2>&1 || true
 sleep 2
 
 echo "== install =="
-adb install -r dist/Qureo-1.1.0.apk
-adb install -r dist/Qureo-Admin-1.1.0.apk
+adb install -r dist/Qureo-1.1.1.apk
+adb install -r dist/Qureo-Admin-1.1.1.apk
 
 echo "== user app =="
 adb shell am force-stop com.qureo.portal
@@ -118,6 +118,24 @@ else
   echo "could not attach to the WebView for the sign-in check"
   RESULT=1
 fi
+
+echo "== notification test =="
+adb shell am force-stop com.qureo.portal.admin
+adb shell am force-stop com.qureo.portal
+adb shell am start -n com.qureo.portal/com.qureo.webapp.SplashActivity >/dev/null
+sleep 9
+if attach_devtools com.qureo.portal; then
+  python3 scripts/cdp.py user-login "${TEST_USER_CODE:-900000123}" || true
+fi
+sleep 5
+adb logcat -d -s QureoPush:I | tail -6 || true
+bash scripts/notify-test.sh "${TEST_USER_CODE:-900000123}" || true
+sleep 25
+adb shell cmd statusbar expand-notifications >/dev/null 2>&1 || true
+sleep 4
+shot "api${API}-08-notification"
+adb shell cmd statusbar collapse >/dev/null 2>&1 || true
+sleep 1
 
 shot "api${API}-07-final"
 echo "== screenshots =="
