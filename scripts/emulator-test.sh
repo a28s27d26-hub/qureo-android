@@ -80,7 +80,7 @@ if attach_devtools; then
     shot "api${API}-05-admin-logged-in"
     echo "== restart the admin app =="
     adb shell input keyevent KEYCODE_HOME >/dev/null 2>&1 || true
-    sleep 2
+    sleep 4
     adb shell am force-stop com.qureo.portal.admin
     sleep 2
     adb shell am start -n com.qureo.portal.admin/com.qureo.webapp.SplashActivity >/dev/null

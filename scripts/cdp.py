@@ -119,12 +119,28 @@ def do_login():
     return 1
 
 
-def session_check():
+def session_check(seconds=90):
+    """The page shows its login screen until the session check comes back, so give a
+    slow emulator time and one reload before calling the session lost."""
     current = wait_ready()
+    deadline = time.time() + seconds
+    reloaded = False
+    while time.time() < deadline:
+        if current.get("loggedIn") and not current.get("hasLoginForm"):
+            print("after restart: %s" % json.dumps(current, ensure_ascii=False))
+            print("session survived the restart")
+            return 0
+        if not reloaded and time.time() > deadline - seconds / 2:
+            print("reloading once before giving up")
+            evaluate("location.reload(); 'reloaded'")
+            reloaded = True
+            time.sleep(5)
+        time.sleep(3)
+        try:
+            current = state()
+        except DevToolsError:
+            pass
     print("after restart: %s" % json.dumps(current, ensure_ascii=False))
-    if current.get("loggedIn") and not current.get("hasLoginForm"):
-        print("session survived the restart")
-        return 0
     print("session did NOT survive the restart")
     return 1
 
