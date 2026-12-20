@@ -9,8 +9,8 @@ android {
     defaultConfig {
         minSdk = 26
         targetSdk = 34
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 2
+        versionName = "1.0.1"
     }
 
     flavorDimensions += "app"
@@ -40,10 +40,26 @@ android {
         buildConfig = true
     }
 
+    signingConfigs {
+        create("stable") {
+            storeFile = rootProject.file("signing/qureo-release.jks")
+            storePassword = "qureo-release-2026"
+            keyAlias = "qureo"
+            keyPassword = "qureo-release-2026"
+        }
+    }
+
     buildTypes {
         debug {
             isMinifyEnabled = false
             isShrinkResources = false
+            // Same key as the published builds, so a new APK installs over the old one
+            // and keeps the app data.
+            signingConfig = signingConfigs.getByName("stable")
+        }
+        release {
+            isMinifyEnabled = false
+            signingConfig = signingConfigs.getByName("stable")
         }
     }
 
