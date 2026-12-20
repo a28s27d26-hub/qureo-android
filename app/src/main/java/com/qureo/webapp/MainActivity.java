@@ -48,6 +48,8 @@ public class MainActivity extends Activity {
     private ValueCallback<Uri[]> fileCallback;
     private boolean offlineShown;
 
+    private Handler pushTick;
+
     private String pendingUrl;
     private String pendingUserAgent;
     private String pendingDisposition;
@@ -91,6 +93,18 @@ public class MainActivity extends Activity {
         watchNetwork();
         fetchPushToken();
         askForNotificationPermission();
+        // The site signs in without a page reload, so keep re-sending the token:
+        // it can only be stored once the session exists.
+        pushTick = new Handler(Looper.getMainLooper());
+        pushTick.postDelayed(new Runnable() {
+            @Override
+            public void run() {
+                fetchPushToken();
+                if (pushTick != null) {
+                    pushTick.postDelayed(this, 45000);
+                }
+            }
+        }, 45000);
     }
 
     /** Keeps the FCM token fresh and hands it to the API so the site can reach this device. */
@@ -529,6 +543,10 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        if (pushTick != null) {
+            pushTick.removeCallbacksAndMessages(null);
+            pushTick = null;
+        }
         if (connectivity != null && networkCallback != null) {
             try {
                 connectivity.unregisterNetworkCallback(networkCallback);

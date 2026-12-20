@@ -58,8 +58,8 @@ adb shell wm dismiss-keyguard >/dev/null 2>&1 || true
 sleep 2
 
 echo "== install =="
-adb install -r dist/Qureo-1.1.1.apk
-adb install -r dist/Qureo-Admin-1.1.1.apk
+adb install -r dist/Qureo-1.1.2.apk
+adb install -r dist/Qureo-Admin-1.1.2.apk
 
 echo "== user app =="
 adb shell am force-stop com.qureo.portal
@@ -129,10 +129,11 @@ sleep 9
 if attach_devtools com.qureo.portal; then
   python3 scripts/cdp.py user-login "${TEST_USER_CODE:-900000123}" || true
 fi
-sleep 5
+# The app re-sends the token on a timer, so give it one round before triggering.
+sleep 55
 adb logcat -d -s QureoPush:I | tail -6 || true
 bash scripts/notify-test.sh unlock "${TEST_USER_CODE:-900000123}" || true
-sleep 25
+sleep 30
 adb shell cmd statusbar expand-notifications >/dev/null 2>&1 || true
 sleep 4
 shot "api${API}-08-notification"
