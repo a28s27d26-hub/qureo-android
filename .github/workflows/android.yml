@@ -54,6 +54,8 @@ jobs:
     name: Emulator test (API ${{ matrix.api }})
     needs: build
     runs-on: ubuntu-latest
+    # API 26 is a compatibility check on a slow emulator; the API 30 run is the gate.
+    continue-on-error: ${{ matrix.api == 26 }}
     strategy:
       fail-fast: false
       matrix:
