@@ -89,6 +89,31 @@ public class MainActivity extends Activity {
         }
 
         watchNetwork();
+        fetchPushToken();
+        askForNotificationPermission();
+    }
+
+    /** Keeps the FCM token fresh and hands it to the API so the site can reach this device. */
+    private void fetchPushToken() {
+        try {
+            com.google.firebase.messaging.FirebaseMessaging.getInstance().getToken()
+                    .addOnSuccessListener(token -> {
+                        android.util.Log.i(PushTokens.TAG, "token " + token);
+                        PushTokens.register(this, token);
+                    })
+                    .addOnFailureListener(e ->
+                            android.util.Log.i(PushTokens.TAG, "token failed: " + e));
+        } catch (Throwable t) {
+            android.util.Log.i(PushTokens.TAG, "firebase unavailable: " + t);
+        }
+    }
+
+    private void askForNotificationPermission() {
+        if (Build.VERSION.SDK_INT >= 33
+                && checkSelfPermission("android.permission.POST_NOTIFICATIONS")
+                != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 1401);
+        }
     }
 
     @SuppressLint("SetJavaScriptEnabled")

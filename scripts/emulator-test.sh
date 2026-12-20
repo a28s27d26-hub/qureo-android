@@ -58,8 +58,8 @@ adb shell wm dismiss-keyguard >/dev/null 2>&1 || true
 sleep 2
 
 echo "== install =="
-adb install -r dist/Qureo-1.0.1.apk
-adb install -r dist/Qureo-Admin-1.0.1.apk
+adb install -r dist/Qureo-1.1.0.apk
+adb install -r dist/Qureo-Admin-1.1.0.apk
 
 echo "== user app =="
 adb shell am force-stop com.qureo.portal
@@ -68,6 +68,8 @@ sleep 1
 shot "api${API}-01-user-splash"
 sleep 7
 shot "api${API}-02-user-home"
+echo "== push token =="
+adb logcat -d -s QureoPush:I | tail -5 || true
 
 echo "== offline screen =="
 adb shell cmd connectivity airplane-mode enable >/dev/null 2>&1 || true

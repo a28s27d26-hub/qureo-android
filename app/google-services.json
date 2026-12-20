@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "94871788830",
+    "project_id": "qureo-d44d1"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:94871788830:android:9a0d1453ef90d0b7fe7d0f",
+        "android_client_info": {
+          "package_name": "com.qureo.portal"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBsVvUWjsT2GoiP0hC5rSvYNod-vEgwL8M"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:94871788830:android:962871c00333fb1cfe7d0f",
+        "android_client_info": {
+          "package_name": "com.qureo.portal.admin"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBsVvUWjsT2GoiP0hC5rSvYNod-vEgwL8M"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
