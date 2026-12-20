@@ -1,34 +1,33 @@
-# Firebase (push notifications)
+# Push notifications (Firebase Cloud Messaging)
 
-Project created for Qureo push notifications.
+Live: the site sends, both apps receive. Project `qureo-d44d1` (Spark plan, no Analytics).
 
 | Field | Value |
 | --- | --- |
-| Project name | Qureo |
 | Project ID | `qureo-d44d1` |
-| Project number (FCM sender ID) | `94871788830` |
-| Plan | Spark (no cost) |
-| Google Analytics | off |
-| Gemini in Firebase | off |
+| Project number (sender id) | `94871788830` |
+| Qureo app | `com.qureo.portal` — `1:94871788830:android:9a0d1453ef90d0b7fe7d0f` |
+| Qureo Admin app | `com.qureo.portal.admin` — `1:94871788830:android:962871c00333fb1cfe7d0f` |
+| Service account | `firebase-adminsdk-fbsvc@qureo-d44d1.iam.gserviceaccount.com` |
 
-Registered Android apps:
+`app/google-services.json` holds the client config (not a secret; it ships in the APK).
+The service account key lives in the vault ("Qureo FCM service account") and in the
+`FCM_SERVICE_ACCOUNT` environment variable of the Vercel project and of this repo's
+Actions secrets. Never commit it.
 
-| App | Package | App ID |
-| --- | --- | --- |
-| Qureo | `com.qureo.portal` | `1:94871788830:android:9a0d1453ef90d0b7fe7d0f` |
-| Qureo Admin | `com.qureo.portal.admin` | `1:94871788830:android:962871c00333fb1cfe7d0f` |
+## How it fits together
 
-Service account for server-side sending:
-`firebase-adminsdk-fbsvc@qureo-d44d1.iam.gserviceaccount.com`
+1. The app asks Firebase for its token and POSTs it to `/api/push/register` with the
+   session cookie and a per-install `deviceId`. It re-sends on a timer, because the site
+   signs in without a page reload.
+2. The server stores one row per install in `push_tokens` (a new token for the same
+   device replaces the old one, so a phone never rings twice for one event).
+3. `lib/push.js` signs a JWT with the service account, swaps it for an access token and
+   calls FCM HTTP v1. Every send is best effort: a failure never breaks the API call.
+4. The four moments that notify:
+   - a user creates a request: the admin app ("طلب جديد")
+   - the agent claims it: that user ("بدأنا نحل طلبك")
+   - it completes or fails: that user ("طلبك خلص" / "الطلب وقف")
+   - the admin opens a new chapter: that user ("فصل جديد اتفتح")
 
-## Still to do
-
-1. Read the Android API key for the project (Google Cloud console hides it behind its
-   Terms of Service dialog, which the account owner has to accept once).
-2. Write `app/google-services.json` from the project id, project number, both app IDs and
-   the API key, then enable the Google services plugin and `firebase-messaging` in the app.
-3. Create a service account key for server-side sending and keep it in the vault; the
-   Vercel deployment reads it from its environment.
-4. Register device tokens from the app (user app and admin app) against the portal account,
-   and send from the site's API when a request starts, finishes, or a new chapter opens.
-   `/api/agent/*` must not change.
+`/api/agent/*` is unchanged: same routes, same agent key, same responses.

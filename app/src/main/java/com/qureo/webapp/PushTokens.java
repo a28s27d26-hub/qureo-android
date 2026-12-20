@@ -1,6 +1,7 @@
 package com.qureo.webapp;
 
 import android.content.Context;
+import android.content.SharedPreferences;
 import android.util.Log;
 import android.webkit.CookieManager;
 
@@ -15,6 +16,17 @@ final class PushTokens {
     static final String TAG = "QureoPush";
 
     private PushTokens() {
+    }
+
+    /** A stable id for this install, so a new FCM token replaces the old one. */
+    static String deviceId(Context context) {
+        SharedPreferences prefs = context.getSharedPreferences("qureo_push", Context.MODE_PRIVATE);
+        String id = prefs.getString("device_id", "");
+        if (id == null || id.isEmpty()) {
+            id = java.util.UUID.randomUUID().toString();
+            prefs.edit().putString("device_id", id).apply();
+        }
+        return id;
     }
 
     static void register(Context context, String token) {
@@ -34,7 +46,7 @@ final class PushTokens {
                     connection.setRequestProperty("Cookie", cookie);
                 }
                 String body = "{\"token\":\"" + token + "\",\"platform\":\"android\",\"app\":\""
-                        + app.getPackageName() + "\"}";
+                        + app.getPackageName() + "\",\"deviceId\":\"" + deviceId(app) + "\"}";
                 OutputStream out = connection.getOutputStream();
                 try {
                     out.write(body.getBytes(StandardCharsets.UTF_8));

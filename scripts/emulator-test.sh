@@ -58,15 +58,17 @@ adb shell wm dismiss-keyguard >/dev/null 2>&1 || true
 sleep 2
 
 echo "== install =="
-adb install -r dist/Qureo-1.1.2.apk
-adb install -r dist/Qureo-Admin-1.1.2.apk
+adb install -r dist/Qureo-1.1.3.apk
+adb install -r dist/Qureo-Admin-1.1.3.apk
 
 echo "== user app =="
 adb shell am force-stop com.qureo.portal
 adb shell am start -n com.qureo.portal/com.qureo.webapp.SplashActivity >/dev/null
-sleep 1
-shot "api${API}-01-user-splash"
-sleep 7
+sleep 0.35
+shot "api${API}-01a-splash"
+sleep 0.5
+shot "api${API}-01b-splash"
+sleep 8
 shot "api${API}-02-user-home"
 echo "== push token =="
 adb logcat -d -s QureoPush:I | tail -5 || true
