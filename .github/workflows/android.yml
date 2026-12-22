@@ -39,8 +39,8 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p dist
-          cp app/build/outputs/apk/user/debug/app-user-debug.apk dist/Qureo-1.1.3.apk
-          cp app/build/outputs/apk/admin/debug/app-admin-debug.apk dist/Qureo-Admin-1.1.3.apk
+          cp app/build/outputs/apk/user/debug/app-user-debug.apk dist/Qureo-1.1.4.apk
+          cp app/build/outputs/apk/admin/debug/app-admin-debug.apk dist/Qureo-Admin-1.1.4.apk
           ls -l dist
 
       - name: Upload APKs
@@ -127,17 +127,17 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
-          TAG="v1.1.3"
+          TAG="v1.1.4"
           SHOTS=$(find shots -name '*.png' | sort | tr '\n' ' ')
           gh release delete "$TAG" --repo "$GITHUB_REPOSITORY" --yes --cleanup-tag >/dev/null 2>&1 || true
           gh release create "$TAG" \
             --repo "$GITHUB_REPOSITORY" \
-            --title "Qureo 1.1.3" \
-            --notes "تطبيقات أندرويد لـ Qureo — نسخة 1.1.3
+            --title "Qureo 1.1.4" \
+            --notes "تطبيقات أندرويد لـ Qureo — نسخة 1.1.4
 
-          - Qureo-1.1.3.apk — تطبيق المستخدم (بوابة Qureo)
-          - Qureo-Admin-1.1.3.apk — تطبيق الأدمن (لوحة التحكم)
+          - Qureo-1.1.4.apk — تطبيق المستخدم (بوابة Qureo)
+          - Qureo-Admin-1.1.4.apk — تطبيق الأدمن (لوحة التحكم)
 
           يعمل على أندرويد 8 وأحدث. التثبيت: افتح الملف واسمح بالتثبيت من مصدر غير معروف." \
-            dist/Qureo-1.1.3.apk dist/Qureo-Admin-1.1.3.apk $SHOTS
+            dist/Qureo-1.1.4.apk dist/Qureo-Admin-1.1.4.apk $SHOTS
           echo "release published: https://github.com/$GITHUB_REPOSITORY/releases/tag/$TAG"

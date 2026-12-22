@@ -58,8 +58,8 @@ adb shell wm dismiss-keyguard >/dev/null 2>&1 || true
 sleep 2
 
 echo "== install =="
-adb install -r dist/Qureo-1.1.3.apk
-adb install -r dist/Qureo-Admin-1.1.3.apk
+adb install -r dist/Qureo-1.1.4.apk
+adb install -r dist/Qureo-Admin-1.1.4.apk
 
 echo "== user app =="
 adb shell am force-stop com.qureo.portal
@@ -70,8 +70,6 @@ sleep 0.5
 shot "api${API}-01b-splash"
 sleep 8
 shot "api${API}-02-user-home"
-echo "== push token =="
-adb logcat -d -s QureoPush:I | tail -5 || true
 
 echo "== offline screen =="
 adb shell cmd connectivity airplane-mode enable >/dev/null 2>&1 || true
@@ -122,28 +120,45 @@ else
 fi
 
 echo "== notification test =="
-# The account has to exist before the app tries to sign in with it.
-bash scripts/notify-test.sh create "${TEST_USER_CODE:-900000123}" || true
+TEST_CODE="${TEST_USER_CODE:-900000321}"
+# The account has to exist before the app signs in with it.
+bash scripts/notify-test.sh create "$TEST_CODE" || true
 adb shell am force-stop com.qureo.portal.admin
 adb shell am force-stop com.qureo.portal
 adb shell am start -n com.qureo.portal/com.qureo.webapp.SplashActivity >/dev/null
 sleep 9
 if attach_devtools com.qureo.portal; then
-  python3 scripts/cdp.py user-login "${TEST_USER_CODE:-900000123}" || true
+  python3 scripts/cdp.py user-login "$TEST_CODE" || true
 fi
-# The app re-sends the token on a timer, so give it one round before triggering.
-sleep 55
-adb logcat -d -s QureoPush:I | tail -6 || true
-bash scripts/notify-test.sh unlock "${TEST_USER_CODE:-900000123}" || true
-sleep 25
+# The app polls every 45 seconds; the first poll only records what is already there.
+sleep 12
+shot "api${API}-08-user-signed-in"
+adb logcat -d -s QureoNotif:I | tail -4 || true
+
+echo "== new chapter while the app is open =="
+bash scripts/notify-test.sh unlock "$TEST_CODE" 7 || true
+sleep 60
+adb logcat -d -s QureoNotif:I | tail -6 || true
 adb shell cmd statusbar expand-notifications >/dev/null 2>&1 || true
 sleep 4
-shot "api${API}-08-notification"
+shot "api${API}-09-notification-app-open"
 adb shell cmd statusbar collapse >/dev/null 2>&1 || true
-sleep 35
+
+echo "== new chapter while the app is closed =="
+adb shell input keyevent KEYCODE_HOME >/dev/null 2>&1 || true
+sleep 3
+bash scripts/notify-test.sh unlock "$TEST_CODE" 12 || true
+JOBLINE="$(adb shell dumpsys jobscheduler 2>/dev/null | grep 'com.qureo.portal' | grep 'JOB #' | head -1)"
+JOB_ID="$(echo "$JOBLINE" | sed -n 's/.*JOB #u0a[0-9]*\/\([0-9]*\).*/\1/p')"
+echo "work job: $JOBLINE"
+if [ -n "$JOB_ID" ]; then
+  adb shell cmd jobscheduler run -f com.qureo.portal "$JOB_ID" >/dev/null 2>&1 || true
+fi
+sleep 15
+adb logcat -d -s QureoNotif:I | tail -6 || true
 adb shell cmd statusbar expand-notifications >/dev/null 2>&1 || true
 sleep 4
-shot "api${API}-09-notification-late"
+shot "api${API}-10-notification-app-closed"
 adb shell cmd statusbar collapse >/dev/null 2>&1 || true
 sleep 1
 

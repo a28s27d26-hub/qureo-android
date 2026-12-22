@@ -15,4 +15,6 @@
     <string name="copied">اتنسخ الرابط</string>
     <string name="no_app_for_link">مش لاقي تطبيق يفتح الرابط ده</string>
     <string name="loading">جاري التحميل…</string>
+    <string name="notif_channel">إشعارات Qureo</string>
+    <string name="notif_channel_desc">فصول جديدة وطلبات خلصت</string>
 </resources>

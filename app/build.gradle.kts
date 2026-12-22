@@ -1,6 +1,5 @@
 plugins {
     id("com.android.application")
-    id("com.google.gms.google-services")
 }
 
 android {
@@ -10,8 +9,8 @@ android {
     defaultConfig {
         minSdk = 26
         targetSdk = 34
-        versionCode = 6
-        versionName = "1.1.3"
+        versionCode = 7
+        versionName = "1.1.4"
     }
 
     flavorDimensions += "app"
@@ -76,5 +75,5 @@ android {
 }
 
 dependencies {
-    implementation("com.google.firebase:firebase-messaging:24.1.0")
+    implementation("androidx.work:work-runtime:2.9.1")
 }

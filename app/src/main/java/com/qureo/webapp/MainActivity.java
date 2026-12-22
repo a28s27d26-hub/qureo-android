@@ -39,6 +39,8 @@ public class MainActivity extends Activity {
     private static final String SITE_HOST = "qureo-portal.vercel.app";
     private static final int REQ_FILE = 1201;
     private static final int REQ_STORAGE = 1202;
+    private static final int REQ_NOTIF = 1401;
+    private static final long FOREGROUND_POLL_MS = 45000L;
 
     private WebView web;
     private View offlineView;
@@ -48,7 +50,7 @@ public class MainActivity extends Activity {
     private ValueCallback<Uri[]> fileCallback;
     private boolean offlineShown;
 
-    private Handler pushTick;
+    private Handler pollTick;
 
     private String pendingUrl;
     private String pendingUserAgent;
@@ -91,42 +93,72 @@ public class MainActivity extends Activity {
         }
 
         watchNetwork();
-        fetchPushToken();
+        Notifier.ensureChannel(this);
         askForNotificationPermission();
-        // The site signs in without a page reload, so keep re-sending the token:
-        // it can only be stored once the session exists.
-        pushTick = new Handler(Looper.getMainLooper());
-        pushTick.postDelayed(new Runnable() {
-            @Override
-            public void run() {
-                fetchPushToken();
-                if (pushTick != null) {
-                    pushTick.postDelayed(this, 45000);
-                }
-            }
-        }, 45000);
+        NotifWorker.schedule(this);
     }
 
-    /** Keeps the FCM token fresh and hands it to the API so the site can reach this device. */
-    private void fetchPushToken() {
+    /**
+     * The site keeps the account code in page memory only, so the app reads it out of the
+     * sign-in call and remembers it. The /api/user/me probe covers a session that was
+     * already signed in before this build.
+     */
+    private static final String CAPTURE_JS =
+            "(function(){try{"
+            + "if(!window.__qureoCapture){window.__qureoCapture=1;var of=window.fetch;"
+            + "if(of){window.fetch=function(input,init){try{"
+            + "var u=typeof input==='string'?input:((input&&input.url)||'');"
+            + "var b=init&&init.body;"
+            + "if(u.indexOf('/api/user/login')>=0||u.indexOf('/api/user/check')>=0){"
+            + "var d=null;try{d=typeof b==='string'?JSON.parse(b):b;}catch(e){}"
+            + "if(d&&d.code&&window.QureoNative){QureoNative.setUserCode(String(d.code));}"
+            + "}else if(u.indexOf('/api/user/logout')>=0&&window.QureoNative){QureoNative.clearUserCode();}"
+            + "}catch(e){}return of.apply(this,arguments);};}}"
+            + "fetch('/api/user/me',{credentials:'same-origin'})"
+            + ".then(function(r){return r.json();})"
+            + ".then(function(d){try{if(d&&d.user&&d.user.code&&window.QureoNative){"
+            + "QureoNative.setUserCode(String(d.user.code));}}catch(e){}})"
+            + ".catch(function(){});"
+            + "}catch(e){}})();";
+
+    private void injectCapture(WebView view) {
         try {
-            com.google.firebase.messaging.FirebaseMessaging.getInstance().getToken()
-                    .addOnSuccessListener(token -> {
-                        android.util.Log.i(PushTokens.TAG, "token " + token);
-                        PushTokens.register(this, token);
-                    })
-                    .addOnFailureListener(e ->
-                            android.util.Log.i(PushTokens.TAG, "token failed: " + e));
-        } catch (Throwable t) {
-            android.util.Log.i(PushTokens.TAG, "firebase unavailable: " + t);
+            view.evaluateJavascript(CAPTURE_JS, null);
+        } catch (Throwable ignored) {
         }
     }
 
+    /** Polls for new notifications while the screen is open; the worker covers the rest. */
+    private void startPolling() {
+        stopPolling();
+        pollTick = new Handler(Looper.getMainLooper());
+        pollTick.post(new Runnable() {
+            @Override
+            public void run() {
+                new Thread(() -> NotifPoll.run(MainActivity.this, true), "qureo-poll").start();
+                if (pollTick != null) {
+                    pollTick.postDelayed(this, FOREGROUND_POLL_MS);
+                }
+            }
+        });
+    }
+
+    private void stopPolling() {
+        if (pollTick != null) {
+            pollTick.removeCallbacksAndMessages(null);
+            pollTick = null;
+        }
+    }
+
+    /** Asks once. If the user says no, the app keeps working and never asks again. */
     private void askForNotificationPermission() {
-        if (Build.VERSION.SDK_INT >= 33
-                && checkSelfPermission("android.permission.POST_NOTIFICATIONS")
+        if (Build.VERSION.SDK_INT < 33 || NotifStore.permissionAsked(this)) {
+            return;
+        }
+        if (checkSelfPermission("android.permission.POST_NOTIFICATIONS")
                 != android.content.pm.PackageManager.PERMISSION_GRANTED) {
-            requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 1401);
+            NotifStore.setPermissionAsked(this);
+            requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, REQ_NOTIF);
         }
     }
 
@@ -181,9 +213,8 @@ public class MainActivity extends Activity {
                 if (isOnline()) {
                     hideOffline();
                 }
-                // The token has to be re-sent once the user is signed in, because the
-                // first attempt runs before there is a session to attach it to.
-                fetchPushToken();
+                injectCapture(view);
+                NotifWorker.schedule(MainActivity.this);
             }
 
             @Override
@@ -432,6 +463,20 @@ public class MainActivity extends Activity {
         public void failed() {
             runOnUiThread(() -> toast(getString(R.string.download_failed)));
         }
+
+        /** The 9 digit account the page just signed in with. */
+        @JavascriptInterface
+        public void setUserCode(String code) {
+            runOnUiThread(() -> {
+                NotifStore.setCode(MainActivity.this, code);
+                startPolling();
+            });
+        }
+
+        @JavascriptInterface
+        public void clearUserCode() {
+            runOnUiThread(() -> NotifStore.clearCode(MainActivity.this));
+        }
     }
 
     @Override
@@ -518,6 +563,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onPause() {
+        stopPolling();
         CookieManager.getInstance().flush();
         if (web != null) {
             web.onPause();
@@ -531,6 +577,9 @@ public class MainActivity extends Activity {
         if (web != null) {
             web.onResume();
         }
+        // Opening the app counts as seeing what is there.
+        NotifPoll.markAllRead(this);
+        startPolling();
     }
 
     @Override
@@ -543,10 +592,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
-        if (pushTick != null) {
-            pushTick.removeCallbacksAndMessages(null);
-            pushTick = null;
-        }
+        stopPolling();
         if (connectivity != null && networkCallback != null) {
             try {
                 connectivity.unregisterNetworkCallback(networkCallback);

@@ -4,13 +4,15 @@
 set -uo pipefail
 
 MODE="${1:-unlock}"
-CODE="${2:-900000123}"
+CODE="${2:-900000321}"
+TARGET="${3:-9}"
 
-python3 - "$CODE" "$MODE" <<'PY'
+python3 - "$CODE" "$MODE" "$TARGET" <<'PY'
 import json, os, sys, urllib.request, urllib.error
 
 code = sys.argv[1]
 mode = sys.argv[2] if len(sys.argv) > 2 else 'unlock'
+target = int(sys.argv[3]) if len(sys.argv) > 3 else 9
 base = 'https://qureo-portal.vercel.app'
 password = os.environ.get('ADMIN_PASS', '')
 if not password:
@@ -69,6 +71,6 @@ if mode == 'create':
     print('test account ready, id', user_id)
     raise SystemExit(0)
 
-status, _, data = call('/api/admin/users/%s/unlock' % user_id, {'unlockedTo': 9}, cookie)
+status, _, data = call('/api/admin/users/%s/unlock' % user_id, {'unlockedTo': target}, cookie)
 print('unlock ->', status, str(data)[:120])
 PY
