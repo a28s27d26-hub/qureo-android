@@ -160,36 +160,25 @@ shot "api${API}-10-notification-app-closed"
 echo "== notification details =="
 adb shell dumpsys notification --noredact 2>/dev/null | grep -A16 "pkg=com.qureo.portal" | head -40 || true
 echo "== tap the notification =="
-echo "screen: $(adb shell wm size 2>/dev/null | tr -d '\r') density: $(adb shell wm density 2>/dev/null | tr -d '\r')"
 echo "focus before tap: $(adb shell dumpsys window 2>/dev/null | grep -m1 mCurrentFocus || true)"
-adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 || true
-adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1 || true
-COORDS="$(python3 scripts/tap-coords.py)"
-if [ -z "$COORDS" ]; then COORDS="540 700"; fi
-echo "tapping the notification at $COORDS"
-adb shell input tap $COORDS >/dev/null 2>&1 || true
-sleep 6
-FOCUS="$(adb shell dumpsys window 2>/dev/null | grep -m1 mCurrentFocus || true)"
-echo "focus after tap: $FOCUS"
-case "$FOCUS" in
-  *com.qureo.portal*)
-    echo "the notification opened the app"
-    ;;
-  *)
-    echo "tap missed, trying the keyboard"
-    adb shell input keyevent 20 >/dev/null 2>&1 || true
-    sleep 1
-    adb shell input keyevent 66 >/dev/null 2>&1 || true
-    sleep 6
-    echo "focus after enter: $(adb shell dumpsys window 2>/dev/null | grep -m1 mCurrentFocus || true)"
-    ;;
-esac
+OPENED=0
+for POINT in "630 760" "400 700" "700 650" "540 600"; do
+  adb shell input tap $POINT >/dev/null 2>&1 || true
+  sleep 5
+  FOCUS="$(adb shell dumpsys window 2>/dev/null | grep -m1 mCurrentFocus || true)"
+  echo "tap $POINT -> $FOCUS"
+  case "$FOCUS" in
+    *com.qureo.portal*)
+      OPENED=1
+      echo "the notification opened the app"
+      break
+      ;;
+  esac
+done
+if [ "$OPENED" = "0" ]; then
+  echo "no tap opened the app"
+fi
 shot "api${API}-11-opened-from-notification"
-# Does input tapping work in this emulator at all? "Clear all" is a plain button.
-adb shell input tap 994 1586 >/dev/null 2>&1 || true
-sleep 4
-echo "focus after clear-all tap: $(adb shell dumpsys window 2>/dev/null | grep -m1 mCurrentFocus || true)"
-shot "api${API}-12-after-clear-all"
 adb shell cmd statusbar collapse >/dev/null 2>&1 || true
 sleep 1
 
