@@ -158,8 +158,14 @@ adb shell cmd statusbar expand-notifications >/dev/null 2>&1 || true
 sleep 4
 shot "api${API}-10-notification-app-closed"
 echo "== tap the notification =="
-if [ "$API" = "26" ]; then TAP_Y=320; else TAP_Y=520; fi
-adb shell input tap 400 "$TAP_Y" >/dev/null 2>&1 || true
+echo "screen: $(adb shell wm size 2>/dev/null | tr -d '\r') density: $(adb shell wm density 2>/dev/null | tr -d '\r')"
+echo "focus before tap: $(adb shell dumpsys window 2>/dev/null | grep -m1 mCurrentFocus || true)"
+adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 || true
+adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1 || true
+COORDS="$(python3 scripts/tap-coords.py)"
+if [ -z "$COORDS" ]; then COORDS="540 700"; fi
+echo "tapping the notification at $COORDS"
+adb shell input tap $COORDS >/dev/null 2>&1 || true
 sleep 6
 FOCUS="$(adb shell dumpsys window 2>/dev/null | grep -m1 mCurrentFocus || true)"
 echo "focus after tap: $FOCUS"
@@ -168,11 +174,12 @@ case "$FOCUS" in
     echo "the notification opened the app"
     ;;
   *)
-    echo "first tap missed, trying a little lower"
-    adb shell input tap 400 $((TAP_Y + 70)) >/dev/null 2>&1 || true
+    echo "tap missed, trying the keyboard"
+    adb shell input keyevent 20 >/dev/null 2>&1 || true
+    sleep 1
+    adb shell input keyevent 66 >/dev/null 2>&1 || true
     sleep 6
-    FOCUS="$(adb shell dumpsys window 2>/dev/null | grep -m1 mCurrentFocus || true)"
-    echo "focus after second tap: $FOCUS"
+    echo "focus after enter: $(adb shell dumpsys window 2>/dev/null | grep -m1 mCurrentFocus || true)"
     ;;
 esac
 shot "api${API}-11-opened-from-notification"
