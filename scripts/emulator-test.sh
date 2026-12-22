@@ -155,6 +155,16 @@ adb logcat -d -s QureoNotif:I | tail -6 || true
 adb shell cmd statusbar expand-notifications >/dev/null 2>&1 || true
 sleep 4
 shot "api${API}-10-notification-app-closed"
+echo "== tap the notification =="
+adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 || true
+adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1 || true
+COORDS="$(python3 scripts/tap-coords.py)"
+if [ -z "$COORDS" ]; then COORDS="400 500"; fi
+echo "tapping the notification at $COORDS"
+adb shell input tap $COORDS >/dev/null 2>&1 || true
+sleep 8
+shot "api${API}-11-opened-from-notification"
+adb shell dumpsys window 2>/dev/null | grep -m1 mCurrentFocus || true
 adb shell cmd statusbar collapse >/dev/null 2>&1 || true
 sleep 1
 
