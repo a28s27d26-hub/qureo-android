@@ -19,7 +19,9 @@ while it is in the background.
    signed in before this build. The code is stored in `qureo_notif` preferences.
 2. **Polling.** Every 45 seconds while the screen is open (`MainActivity.startPolling`),
    and every 15 minutes in the background through WorkManager (`NotifWorker`, network
-   constraint, unique periodic work `qureo-notif-poll`).
+   constraint, unique periodic work `qureo-notif-poll`). Leaving the app also schedules one
+   quick check a minute later (`qureo-notif-catchup`), so a new notification does not have
+   to wait for the whole period.
 3. **Showing.** `NotifPoll` drops ids it has already handled (`NotifStore`), then posts one
    Android notification per new item on the `qureo_updates` channel (high importance, tap
    opens the app on the gateway). The first poll for an account only records what is

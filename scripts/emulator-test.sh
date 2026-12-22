@@ -148,13 +148,9 @@ echo "== new chapter while the app is closed =="
 adb shell input keyevent KEYCODE_HOME >/dev/null 2>&1 || true
 sleep 3
 bash scripts/notify-test.sh unlock "$TEST_CODE" 12 || true
-JOBLINE="$(adb shell dumpsys jobscheduler 2>/dev/null | grep 'com.qureo.portal' | grep 'JOB #' | head -1)"
-JOB_ID="$(echo "$JOBLINE" | sed -n 's/.*JOB #u0a[0-9]*\/\([0-9]*\).*/\1/p')"
-echo "work job: $JOBLINE"
-if [ -n "$JOB_ID" ]; then
-  adb shell cmd jobscheduler run -f com.qureo.portal "$JOB_ID" >/dev/null 2>&1 || true
-fi
-sleep 15
+# Leaving the app schedules one quick check a minute later, which is what runs here.
+echo "waiting for the background check"
+sleep 100
 adb logcat -d -s QureoNotif:I | tail -6 || true
 adb shell cmd statusbar expand-notifications >/dev/null 2>&1 || true
 sleep 4

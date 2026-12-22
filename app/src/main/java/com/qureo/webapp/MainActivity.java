@@ -564,6 +564,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onPause() {
         stopPolling();
+        NotifWorker.scheduleCatchUp(this);
         CookieManager.getInstance().flush();
         if (web != null) {
             web.onPause();
