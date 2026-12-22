@@ -157,6 +157,8 @@ adb logcat -d -s QureoNotif:I | tail -6 || true
 adb shell cmd statusbar expand-notifications >/dev/null 2>&1 || true
 sleep 4
 shot "api${API}-10-notification-app-closed"
+echo "== notification details =="
+adb shell dumpsys notification --noredact 2>/dev/null | grep -A16 "pkg=com.qureo.portal" | head -40 || true
 echo "== tap the notification =="
 echo "screen: $(adb shell wm size 2>/dev/null | tr -d '\r') density: $(adb shell wm density 2>/dev/null | tr -d '\r')"
 echo "focus before tap: $(adb shell dumpsys window 2>/dev/null | grep -m1 mCurrentFocus || true)"
@@ -183,6 +185,11 @@ case "$FOCUS" in
     ;;
 esac
 shot "api${API}-11-opened-from-notification"
+# Does input tapping work in this emulator at all? "Clear all" is a plain button.
+adb shell input tap 994 1586 >/dev/null 2>&1 || true
+sleep 4
+echo "focus after clear-all tap: $(adb shell dumpsys window 2>/dev/null | grep -m1 mCurrentFocus || true)"
+shot "api${API}-12-after-clear-all"
 adb shell cmd statusbar collapse >/dev/null 2>&1 || true
 sleep 1
 
