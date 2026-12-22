@@ -123,6 +123,8 @@ echo "== notification test =="
 TEST_CODE="${TEST_USER_CODE:-900000321}"
 # The account has to exist before the app signs in with it.
 bash scripts/notify-test.sh create "$TEST_CODE" || true
+# Start from a known level, so the two unlocks below always change something.
+bash scripts/notify-test.sh unlock "$TEST_CODE" 1 || true
 adb shell am force-stop com.qureo.portal.admin
 adb shell am force-stop com.qureo.portal
 adb shell am start -n com.qureo.portal/com.qureo.webapp.SplashActivity >/dev/null
@@ -156,15 +158,24 @@ adb shell cmd statusbar expand-notifications >/dev/null 2>&1 || true
 sleep 4
 shot "api${API}-10-notification-app-closed"
 echo "== tap the notification =="
-adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 || true
-adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1 || true
-COORDS="$(python3 scripts/tap-coords.py)"
-if [ -z "$COORDS" ]; then COORDS="400 500"; fi
-echo "tapping the notification at $COORDS"
-adb shell input tap $COORDS >/dev/null 2>&1 || true
-sleep 8
+if [ "$API" = "26" ]; then TAP_Y=320; else TAP_Y=520; fi
+adb shell input tap 400 "$TAP_Y" >/dev/null 2>&1 || true
+sleep 6
+FOCUS="$(adb shell dumpsys window 2>/dev/null | grep -m1 mCurrentFocus || true)"
+echo "focus after tap: $FOCUS"
+case "$FOCUS" in
+  *com.qureo.portal*)
+    echo "the notification opened the app"
+    ;;
+  *)
+    echo "first tap missed, trying a little lower"
+    adb shell input tap 400 $((TAP_Y + 70)) >/dev/null 2>&1 || true
+    sleep 6
+    FOCUS="$(adb shell dumpsys window 2>/dev/null | grep -m1 mCurrentFocus || true)"
+    echo "focus after second tap: $FOCUS"
+    ;;
+esac
 shot "api${API}-11-opened-from-notification"
-adb shell dumpsys window 2>/dev/null | grep -m1 mCurrentFocus || true
 adb shell cmd statusbar collapse >/dev/null 2>&1 || true
 sleep 1
 
